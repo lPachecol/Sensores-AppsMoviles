@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private var puntos = 0
     private var lanzando = false
     private var encestado = false
+    private var ultimoGiro = 0L
     private var ultimaSacudida = 0L
     private var ultimaLectura = 0L
     private var ejeSacudida = ""
@@ -55,25 +56,29 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         acelerometro = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        giroscopio = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
 
         puntos = savedInstanceState?.getInt("puntos") ?: 0
         marcador.text = "Puntos: $puntos"
         tablero.post {
             colocarAroAlInicio()
+            poste.translationX = ((tablero.width - aro.width) / 3f).coerceAtLeast(0f)
         }
         aro.setOnClickListener {
             colocarAroAlInicio()
-            estado.text = "Aro al centro. Sacude para lanzar."
+            estado.text = "Aro al centro. Apunta al poste."
         }
     }
 
     override fun onResume() {
         super.onResume()
         ultimaLectura = 0L
+        ultimoGiro = 0L
         primeraLectura = true
         val faltantes = mutableListOf<String>()
         for ((sensor, nombre) in listOf(
-            acelerometro to "acelerómetro"
+            acelerometro to "acelerómetro",
+            giroscopio to "giroscopio"
         )) {
             if (sensor == null || !sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)) {
                 faltantes.add(nombre)
@@ -98,6 +103,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> detectarSacudida(event)
+            Sensor.TYPE_GYROSCOPE -> moverAro(event)
         }
     }
 
@@ -135,6 +141,19 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             )
             ultimaLectura = tiempo
         }
+    }
+
+    private fun moverAro(event: SensorEvent) {
+        val anterior = ultimoGiro
+        ultimoGiro = event.timestamp
+        if (anterior == 0L || lanzando || encestado || tablero.width <= aro.width) return
+
+        val velocidad = event.values[2]
+        if (abs(velocidad) < 0.08f) return
+        val segundos = (event.timestamp - anterior) / 1_000_000_000f
+        val limite = (tablero.width - aro.width) / 2f
+        aro.translationX = (aro.translationX - velocidad * segundos * dp(165))
+            .coerceIn(-limite, limite)
     }
 
     private fun lanzarAro() {

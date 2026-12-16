@@ -24,7 +24,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Sacude para lanzar. Toca el aro para devolverlo."
+            android:text="Gira para apuntar. Sacude para lanzar. Toca el aro para devolverlo."
             android:textColor="#315565"
             android:textSize="16sp" />
 
@@ -68,7 +68,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:accessibilityLiveRegion="polite"
-            android:text="Sacude para empezar."
+            android:text="Apunta al poste para empezar."
             android:textColor="#123348"
             android:textSize="16sp" />
 
