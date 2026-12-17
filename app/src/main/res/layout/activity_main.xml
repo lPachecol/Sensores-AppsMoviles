@@ -24,7 +24,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Gira para apuntar. Sacude para lanzar. Toca el aro para devolverlo."
+            android:text="Gira para apuntar. Sacude para lanzar. Acerca el dedo al sensor para devolver el aro."
             android:textColor="#315565"
             android:textSize="16sp" />
 
@@ -54,7 +54,7 @@
                 android:background="@drawable/poste" />
 
             <View
-                android:id="@+id/aro" android:contentDescription="Devolver el aro"
+                android:id="@+id/aro"
                 android:layout_width="54dp"
                 android:layout_height="24dp"
                 android:layout_gravity="bottom|center_horizontal"

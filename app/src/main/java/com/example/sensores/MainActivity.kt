@@ -28,8 +28,10 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var movimiento: TextView
 
     private var puntos = 0
+    private var posicionPoste = 0
     private var lanzando = false
     private var encestado = false
+    private var cerca = false
     private var ultimoGiro = 0L
     private var ultimaSacudida = 0L
     private var ultimaLectura = 0L
@@ -57,17 +59,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         acelerometro = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         giroscopio = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        proximidad = sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY)
 
         puntos = savedInstanceState?.getInt("puntos") ?: 0
         marcador.text = "Puntos: $puntos"
-        tablero.post {
-            colocarAroAlInicio()
-            poste.translationX = ((tablero.width - aro.width) / 3f).coerceAtLeast(0f)
-        }
-        aro.setOnClickListener {
-            colocarAroAlInicio()
-            estado.text = "Aro al centro. Apunta al poste."
-        }
+        tablero.post { colocarAroAlInicio() }
     }
 
     override fun onResume() {
@@ -75,10 +71,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         ultimaLectura = 0L
         ultimoGiro = 0L
         primeraLectura = true
+        cerca = false
         val faltantes = mutableListOf<String>()
         for ((sensor, nombre) in listOf(
             acelerometro to "acelerómetro",
-            giroscopio to "giroscopio"
+            giroscopio to "giroscopio",
+            proximidad to "proximidad"
         )) {
             if (sensor == null || !sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)) {
                 faltantes.add(nombre)
@@ -104,6 +102,21 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> detectarSacudida(event)
             Sensor.TYPE_GYROSCOPE -> moverAro(event)
+            Sensor.TYPE_PROXIMITY -> {
+                val ahoraCerca = event.values[0] < event.sensor.maximumRange
+                if (ahoraCerca && !cerca) {
+                    colocarAroAlInicio()
+                    posicionPoste = (posicionPoste + 1) % 3
+                    val desplazamiento = ((tablero.width - aro.width) / 3f).coerceAtLeast(0f)
+                    poste.translationX = when (posicionPoste) {
+                        1 -> -desplazamiento
+                        2 -> desplazamiento
+                        else -> 0f
+                    }
+                    estado.text = "Aro al centro. Apunta al poste."
+                }
+                cerca = ahoraCerca
+            }
         }
     }
 
@@ -130,7 +143,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         if (cambioMayor > 7f && tiempo - ultimaSacudida > 650_000_000L) {
             ejeSacudida = " · Sacudida en ${"XYZ"[ejeMayor]}"
             ultimaSacudida = tiempo
-            if (!lanzando && !encestado && tablero.width > 0) lanzarAro()
+            if (!lanzando && !encestado && !cerca && tablero.width > 0) lanzarAro()
         }
         if (tiempo - ultimaLectura > 150_000_000L) {
             movimiento.text = "Acelerómetro · X %.1f   Y %.1f   Z %.1f%s".format(
@@ -168,7 +181,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     if (alineado) {
                         puntos++
                         marcador.text = "Puntos: $puntos"
-                        estado.text = "¡Encestaste! Toca el aro para recuperarlo."
+                        estado.text = "¡Encestaste! Acerca el dedo para recuperar el aro."
                     } else {
                         estado.text = "Alinea el aro con el poste y vuelve a lanzar."
                     }
